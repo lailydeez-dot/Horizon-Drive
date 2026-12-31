@@ -21,6 +21,19 @@ checks=r"""
     stepMeal(2.5);assert(!mealAnim&&save.credits===cash-menu[1]&&lifeState().hunger>=94,'Meal complete and fare charged');
     leaveShop();const home=cityDestination('apartments');player.x=home.dx;player.z=home.dz;lifeState().home=true;
     assert(enterHome()&&insideShop.type==='home','Apartment entry');assert(homeGeometry().v.length>10000,'Detailed furnishings');
+    if(typeof familyPeople!=='undefined'){
+      assert(familyPeople.length===6&&familyPerson('mum')&&familyPerson('bro')&&familyPerson('sis'),'Family contacts available');
+      const mesh=homeGeometry();assert(mesh.v.length>200000&&mesh.v.every(Number.isFinite),'Rounded furniture geometry is valid');
+      assert(homeLightsOn(),'Home lights default on');save.homeLights=false;assert(!homeLightsOn()&&getDayEnv().day<.9,'Home lighting toggles');save.homeLights=true;
+      footView='first';renderHomeSoftware(getCamera(),getDayEnv());const pixels=homeRenderCtx.getImageData(0,0,homeRenderCanvas.width,homeRenderCanvas.height).data;
+      const colors=new Set();for(let k=0;k<pixels.length;k+=76)colors.add((pixels[k]<<16)|(pixels[k+1]<<8)|pixels[k+2]);assert(colors.size>25,'Textured apartment renders with material variation');
+      openPhone('family');assert(document.getElementById('metroPhoneBody').textContent.includes('Mum')&&document.getElementById('metroPhoneBody').textContent.includes('Brother'),'Family app list');
+      assert(familyStartCall('mum')&&familyCall.state==='ringing','Phone starts ringing');assert(familyConnect('mum',familyCallToken)&&familyCall.state==='connected','Family call connects');
+      assert(familyReply('mum','home')&&familyRecord('mum').messages.length===3&&familyRecord('mum').calls===1,'Family call and reply saved');
+      familyEndCall();assert(!familyCall&&phonePage==='family:mum','Hang up call');assert(familyReply('sis','custom','How are you?')&&familyRecord('sis').messages.length===2,'Custom family message');assert(lifeState().messages[0].from==='Sister','Family reply added to inbox');
+      closePhone();assert(!familyCall&&gameState==='playing','Closing phone resumes game');
+      const persisted=JSON.parse(localStorage.getItem(SAVE_KEY));assert(persisted.family.mum.calls===1&&persisted.family.sis.messages.length===2,'Family history persists to save');
+    }
     lifeState().hunger=5;player.x=3.25;player.z=.5;homeInteract();assert(mealAnim,'Home kitchen meal');stepMeal(5);assert(lifeState().hunger>=79,'Home meal restores needs');leaveShop();
     const ped=people.find(p=>p.town==='city');player.x=ped.x-.65;player.z=ped.z;player.yaw=Math.PI/2;resetAttack();attackAction();stepShopCombat(.22);
     assert(ped.reactionT>0||people.some(p=>p.reactionT>0),'Punch contact and NPC reaction');
