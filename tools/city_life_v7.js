@@ -23,7 +23,7 @@ function registerMegaStores(){
 }
 function initMegaShops(){for(const [id,name,kind,color,base,town,x,z] of megaStores){let shop=addShopSite('mega-'+id,town,id,x,z);if(!shop){for(const key of ['pine','coral','willow','northport','farm','beach','savanna','alpine','red']){const n=NODE[key];if(!n)continue;shop=addShopSite('mega-'+id,key,id,n.x+35,n.z-30);if(shop)break;}}if(shop)shop.name=name;}}
 function megaShopPrice(g){return Math.max(1,Math.ceil(g.price*(megaBuff('coupon')?.8:1)));}
-function megaPurchase(id,cost){const m=megaState();m.spending+=cost;m.loyalty+=Math.max(1,Math.floor(cost/5));m.bought[id]=(m.bought[id]||0)+1;if(megaBuff('coupon'))unlimitedEffects.coupon=0;}
+function megaPurchase(id,cost){const m=megaState();m.spending+=cost;m.loyalty+=Math.max(1,Math.floor(cost/5));m.bought[id]=(m.bought[id]||0)+1;if(megaBuff('coupon'))unlimitedEffects.mega_coupon=0;}
 function megaUseProduct(id){const g=GOODS[id];if(!g?.megaEffect||g.type!=='consumable')return;const l=lifeState(),k={food:'hunger',drink:'thirst',wellness:'wellness'}[g.megaEffect];if(k)l[k]=Math.min(100,l[k]+g.megaValue);megaState().recycle++;}
 const megaFeatures=[
  ['resale','Item resale','Sell spare items for half their original value.','Commerce'],
