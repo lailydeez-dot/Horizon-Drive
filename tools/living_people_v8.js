@@ -20,6 +20,8 @@ const npcProfiles=[
  ['#a67861','#2f2423','#925f68','#434c57','long','coat',1.68,.93,'glasses']
 ].map((a,i)=>({id:i,skin:a[0],hair:a[1],top:a[2],pants:a[3],hairStyle:a[4],outfit:a[5],height:a[6],width:a[7],extra:a[8]}));
 const npcCPUMeshes=new Map();
+const npcCacheLimits=[72,36,20];
+function trimNpcCache(cache,lod,dispose){const tail=':'+lod,keys=[...cache.keys()].filter(k=>k.endsWith(tail));while(keys.length>npcCacheLimits[lod]){const k=keys.shift();if(dispose)dispose(cache.get(k));cache.delete(k);}}
 const NPC_WALK_FRAMES=12;
 function npcProfile(id){return npcProfiles[((Number(id)||0)%npcProfiles.length+npcProfiles.length)%npcProfiles.length]||npcProfiles[0];}
 function npcShade(c,k){return c.map(v=>clamp(v*k,0,1));}
@@ -126,14 +128,14 @@ function npcMesh(style,pose,lod){
  if(g){npcCPUMeshes.delete(key);npcCPUMeshes.set(key,g);return g;}
  g=livingHumanGeometry(style,pose>=12?0:pose*Math.PI*2/NPC_WALK_FRAMES,lod,pose===13?'guard':pose===12?'idle':'walk');
  g.v=new Float32Array(g.v);npcCPUMeshes.set(key,g);
- while(npcCPUMeshes.size>48)npcCPUMeshes.delete(npcCPUMeshes.keys().next().value);
+ trimNpcCache(npcCPUMeshes,lod);
  return g;
 }
 function npcGpuMesh(actors,style,pose,lod){
  const key=npcMeshKey(style,pose,lod),cache=actors.npcCache;let mesh=cache.get(key);
  if(mesh){cache.delete(key);cache.set(key,mesh);return mesh;}
  mesh=bufGeo(npcMesh(style,pose,lod));cache.set(key,mesh);
- while(cache.size>56){const k=cache.keys().next().value;gl.deleteBuffer(cache.get(k).b);cache.delete(k);}
+ trimNpcCache(cache,lod,m=>gl.deleteBuffer(m.b));
  return mesh;
 }
 function initLivingPeople(){
@@ -172,8 +174,8 @@ function visibleLivingPeople(cam,limit){
  return people.map(p=>({p,d:Math.hypot(p.x-cam.x,p.z-cam.z)})).filter(o=>o.d<=limit&&((o.p.x-cam.x)*fx+(o.p.z-cam.z)*fz)/fl>-3&&!waterInfo(o.p.x,o.p.z)).sort((a,b)=>a.d-b.d);
 }
 function drawLivingPeopleWeb(program,actors,cam,near,shadow){
- const visible=visibleLivingPeople(cam,near);for(const {p,d} of visible){
-   const lod=shadow?0:d<14&&effectiveQuality()!=='low'?2:d<42?1:0;
+ const quality=effectiveQuality(),visible=visibleLivingPeople(cam,near).slice(0,shadow?48:quality==='low'?28:quality==='medium'?40:60);for(const {p,d} of visible){
+   const lod=shadow?0:d<14&&quality!=='low'?2:d<(quality==='low'?22:42)?1:0;
    const pose=npcPose(p,lod),y=originalCity(p.x,p.z)?Math.max(.16,groundY(p.x,p.z)):groundY(p.x,p.z);
    drawObject(program,npcGpuMesh(actors,p.style,pose,lod),[p.x,y+.012,p.z],p.yaw,[1,1,1],0,p.reactionT>2.15?-.14:0,0);
  }
