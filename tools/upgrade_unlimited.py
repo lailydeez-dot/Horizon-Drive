@@ -25,7 +25,7 @@ def upgrade(s):
     rep("if(!e.repeat&&e.code==='KeyT'){openPhone();e.preventDefault();return}","if(!e.repeat&&e.code==='KeyT'){openPhone();e.preventDefault();return}\n    if(!e.repeat&&e.code==='KeyX'&&!phoneOpen&&gameState==='playing'){useUnlimitedAbility(unlimitedState().quick);e.preventDefault();return;}")
     rep('id="metroPhoneBtn">PHONE [T]</button>','id="metroPhoneBtn">PHONE [T]</button>\n        <button class="btn" id="unlimitedQuickBtn" title="Use selected skill (X)">SKILL [X]</button>')
     rep("document.getElementById('metroPhoneBtn').onclick=()=>openPhone();","document.getElementById('metroPhoneBtn').onclick=()=>openPhone();document.getElementById('unlimitedQuickBtn').onclick=()=>useUnlimitedAbility(unlimitedState().quick);")
-    rep("    hint.textContent=text;hint.classList.toggle('hidden',!text||gameState==='title');","    const task=unlimitedHUD();if(task&&!amusementRide&&!mealAnim)text=task;\n    hint.textContent=text;hint.classList.toggle('hidden',!text||gameState==='title');\n    const q=document.getElementById('unlimitedQuickBtn'),a=unlimitedAbility(unlimitedState().quick);if(q&&a){const left=abilityRemaining(a.id);q.textContent=left>0?'SKILL '+Math.ceil(left)+'s':'SKILL: '+a.name;q.disabled=gameState!=='playing'||left>0;}")
+    rep("    hint.textContent=text;hint.classList.toggle('hidden',!text||gameState==='title');","    const task=unlimitedHUD();if(task&&!amusementRide&&!mealAnim)text=task;else if(!insideShop&&onFoot&&!amusementRide&&cityRide?.state!=='riding'&&unlimitedCaches().some(c=>!unlimitedState().caches.includes(c.id)&&Math.hypot(player.x-c.dx,player.z-c.dz)<2.8))text='DISCOVERY CACHE · K to collect';\n    hint.textContent=text;hint.classList.toggle('hidden',!text||gameState==='title');\n    const q=document.getElementById('unlimitedQuickBtn'),a=unlimitedAbility(unlimitedState().quick);if(q&&a){const left=abilityRemaining(a.id);q.textContent=left>0?'SKILL '+Math.ceil(left)+'s':'SKILL: '+a.name;q.disabled=gameState!=='playing'||left>0;}")
     rep("    if(cityPin)badge(cityPin.x,walkGround(cityPin.x,cityPin.z)+2.5,cityPin.z,'GPS · '+cityPin.name,'#61e8ff',160);","    if(cityPin)badge(cityPin.x,walkGround(cityPin.x,cityPin.z)+2.5,cityPin.z,'GPS · '+cityPin.name,'#61e8ff',160);\n    for(const c of unlimitedCaches())if(!unlimitedState().caches.includes(c.id)&&Math.hypot(player.x-c.dx,player.z-c.dz)<45)badge(c.dx,walkGround(c.dx,c.dz)+1.5,c.dz,'DISCOVERY CACHE · K','#fbe193',45);")
     rep("// ---------------- INIT & MAIN LOOP ----------------",r"""
   // HORIZON_LIFE_UNLIMITED_V6
@@ -67,7 +67,7 @@ def upgrade(s):
     {id:'harbor',name:'Harbour Run',time:65,reward:160,points:[{x:80,z:80},{x:160,z:80},{x:160,z:-80},{x:80,z:-80},{x:0,z:-80}]},
     {id:'west',name:'Westside Sprint',time:55,reward:120,points:[{x:-80,z:80},{x:-160,z:80},{x:-160,z:-80},{x:-80,z:-80}]}
   ];
-  let unlimitedTask=null,unlimitedTrial=null,unlimitedEffects={};
+  let unlimitedTask=null,unlimitedTrial=null,unlimitedEffects={},unlimitedCacheLocations=null;
   function unlimitedDay(){return new Date().toISOString().slice(0,10);}
   function unlimitedState(){
     if(!save.unlimited||typeof save.unlimited!=='object'||Array.isArray(save.unlimited))save.unlimited={};
@@ -93,6 +93,7 @@ def upgrade(s):
     if(abilityRemaining(id)>0){unlimitedNotice(a.name+' is recharging.');return false;}
     if((a.mode==='foot'||a.mode==='outdoor')&&!onFoot||a.mode==='car'&&onFoot||a.mode==='outdoor'&&insideShop){unlimitedNotice(a.mode==='car'?'Get into your vehicle first.':'Use this ability on foot '+(a.mode==='outdoor'?'outdoors.':'.'));return false;}
     if(energy<a.cost){unlimitedNotice('Not enough energy.');return false;}
+    if(unlimitedTask&&unlimitedTask.type!=='fitness'&&['dash','jump','sprint'].includes(id)){unlimitedNotice('Finish this activity before using movement skills.');return false;}
     const l=lifeState(),u=unlimitedState();
     switch(id){
       case 'sprint':unlimitedEffects.sprint=12;break;
@@ -125,7 +126,7 @@ def upgrade(s):
   function unlimitedTransfer(kind,amount){const u=unlimitedState(),n=Math.floor(Number(amount));if(!Number.isFinite(n)||n<1||n>100000||!['deposit','withdraw'].includes(kind)){unlimitedNotice('Invalid transfer amount.');return false;}save.cityBank=Math.max(0,Number(save.cityBank)||0);if((kind==='deposit'?save.credits:save.cityBank)<n){unlimitedNotice('Insufficient game funds.');return false;}const d=kind==='deposit'?n:-n;save.credits-=d;save.cityBank+=d;u.ledger.unshift({kind,amount:n,date:unlimitedDay()});u.ledger=u.ledger.slice(0,24);persistSave();unlimitedNotice('Transfer complete: '+money(n));return true;}
   function unlimitedTune(part){const u=unlimitedState(),p=getProfile();if(!['engine','brakes','tires'].includes(part))return false;if(insideShop||amusementRide||cityRide?.state==='riding'||!['workshop','dealership','fuel'].includes(cityNear()?.id)){unlimitedNotice('Visit the workshop, dealership or fuel station.');return false;}const t=u.tuning[p.id]||(u.tuning[p.id]={}),level=Math.max(0,Math.min(3,Number(t[part])||0)),price=350*(level+1);if(level>=3||save.credits<price){unlimitedNotice(level>=3?'Already fully upgraded.':'Insufficient cash.');return false;}save.credits-=price;t[part]=level+1;persistSave();unlimitedNotice(p.name+' '+part+' upgraded to level '+(level+1));return true;}
   function unlimitedFavorite(s){const u=unlimitedState();if(!s||!Number.isFinite(s.dx)||!Number.isFinite(s.dz)||u.favorites.length>=20||u.favorites.some(f=>f.id===s.id))return false;u.favorites.push({id:String(s.id),name:String(s.name).slice(0,60),dx:s.dx,dz:s.dz,color:'#9ee0cb'});persistSave();return true;}
-  function unlimitedCaches(){const ids=['park','themepark','museum','waterfront','town:whiteridge','town:sapphire'];return ids.map((id,i)=>{const s=cityDestination(id);if(!s)return null;const x=s.dx,z=s.dz;let p=null;for(const [dx,dz] of [[0,0],[3,0],[-3,0],[0,3],[0,-3],[6,0],[-6,0],[0,6],[0,-6]])if(footClear(x+dx,z+dz,true)){p={dx:x+dx,dz:z+dz};break;}if(!p)return null;return {id:'cache:'+id,name:s.name+' cache',...p,color:'#fbe193',reward:55+i*15};}).filter(Boolean);}
+  function unlimitedCaches(){if(unlimitedCacheLocations)return unlimitedCacheLocations;if(insideShop)return [];const ids=['park','themepark','museum','waterfront','town:whiteridge','town:sapphire'];return unlimitedCacheLocations=ids.map((id,i)=>{const s=cityDestination(id);if(!s)return null;const x=s.dx,z=s.dz;let p=null;for(const [dx,dz] of [[0,0],[3,0],[-3,0],[0,3],[0,-3],[6,0],[-6,0],[0,6],[0,-6]])if(footClear(x+dx,z+dz,true)){p={dx:x+dx,dz:z+dz};break;}if(!p)return null;return {id:'cache:'+id,name:s.name+' cache',...p,color:'#fbe193',reward:55+i*15};}).filter(Boolean);}
   function collectNearbyCache(){if(!onFoot||insideShop||cityRide?.state==='riding'||amusementRide)return false;const u=unlimitedState(),c=unlimitedCaches().find(c=>!u.caches.includes(c.id)&&Math.hypot(player.x-c.dx,player.z-c.dz)<2.8);if(!c)return false;u.caches.push(c.id);unlimitedRecord('caches');if(cityPin?.id===c.id)cityPin=null;unlimitedReward(c.reward,15,'Discovery cache found');return true;}
   function unlimitedPhotoTargets(){return ['park','themepark','museum','apartments','waterfront','town:whiteridge'].map(id=>cityDestination(id)).filter(Boolean);}
   function checkPhotoChallenge(){if(insideShop)return false;const u=unlimitedState(),s=unlimitedPhotoTargets().find(s=>!u.photos.includes(s.id)&&Math.hypot(player.x-s.dx,player.z-s.dz)<26);if(!s)return false;u.photos.push(s.id);unlimitedRecord('photos');unlimitedReward(45,10,'Photo hunt: '+s.name);return true;}
@@ -157,7 +158,7 @@ def upgrade(s):
         }else if(a.type==='fitness'&&a.elapsed>a.duration){unlimitedTask=null;unlimitedNotice('Fitness time expired. Try again.');}
       }
     }
-    const r=unlimitedTrial;if(r){if(onFoot||insideShop||amusementRide){unlimitedTrial=null;unlimitedNotice('Time trial cancelled: left the car.');return;}
+    const r=unlimitedTrial;if(r){if(onFoot||insideShop||amusementRide||activeMission){unlimitedTrial=null;unlimitedNotice('Time trial cancelled: left the car.');return;}
       if(r.index>0)r.elapsed+=dt;const p=r.spec.points[r.index];
       if(r.elapsed>r.spec.time){unlimitedTrial=null;unlimitedNotice('Time trial expired.');return;}
       if(p&&Math.hypot(player.x-p.x,player.z-p.z)<9){
