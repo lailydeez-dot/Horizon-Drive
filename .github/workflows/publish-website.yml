@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - .github/workflows/publish-website.yml
+      - tools/upgrade_city.py
+      - tools/smoke_city.py
+      - Horizon-Drive-Source.zip
 permissions:
   contents: read
   pages: write
@@ -21,7 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Extract website from game package
-        run: unzip -q Horizon-Drive-Source.zip 'web/*' -d source
+        run: unzip -q Horizon-Drive-Source.zip -d source
+      - name: Apply Metro Horizons update and check scripts
+        run: python3 tools/upgrade_city.py source
+      - name: Test game systems in Chromium
+        run: python3 tools/smoke_city.py source
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
