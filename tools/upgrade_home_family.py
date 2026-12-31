@@ -129,7 +129,7 @@ def upgrade(s):
     rep("btn('Navigate to apartment',()=>setCityPin(s));",
         "btn('Navigate to apartment',()=>setCityPin(s));btn(homeLightsOn()?'Switch home lights off':'Switch home lights on',()=>{save.homeLights=!homeLightsOn();persistSave();renderPhone();});")
     # The new family page has a shared persistent conversation model.
-    before("  // ---------------- INIT & MAIN LOOP ----------------",r"""
+    before("// ---------------- INIT & MAIN LOOP ----------------",r"""
   const familyPeople=[
     {id:'mum',name:'Mum',initial:'M',color:'#a95a79',hello:'Hi love, how are you getting on?',home:'That is good to hear. Make yourself something nice to eat and relax.',city:'Have a lovely time, and take care getting home.',check:'I am doing well, thanks for asking! Have you eaten?',visit:'A family dinner sounds lovely. Let us catch up soon.'},
     {id:'dad',name:'Dad',initial:'D',color:'#537b8e',hello:'Hey, how is everything going in the city?',home:'Glad you are home. Put your feet up for a bit.',city:'Enjoy the drive. Remember to look after the car.',check:'All good here. Keep working hard and enjoy yourself.',visit:'Sounds good. We should have a proper catch-up.'},
