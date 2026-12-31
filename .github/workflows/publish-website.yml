@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/publish-website.yml
       - tools/upgrade_city.py
+      - tools/upgrade_home_family.py
       - tools/smoke_city.py
       - Horizon-Drive-Source.zip
 permissions:
@@ -27,6 +28,8 @@ jobs:
         run: unzip -q Horizon-Drive-Source.zip -d source
       - name: Apply Metro Horizons update and check scripts
         run: python3 tools/upgrade_city.py source
+      - name: Apply Home and Family upgrade
+        run: python3 tools/upgrade_home_family.py source
       - name: Test game systems in Chromium
         run: python3 tools/smoke_city.py source
       - uses: actions/configure-pages@v5
