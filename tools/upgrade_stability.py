@@ -46,7 +46,10 @@ def upgrade(s):
     rep("homeDepth=new Float32Array(w*h);}","homeDepth=new Float32Array(w*h);homeImage=null;}")
     rep("const image=homeRenderCtx.createImageData(w,h),px=image.data,","const image=homeImage||(homeImage=homeRenderCtx.createImageData(w,h)),px=image.data,")
     rep("textured=mat===MAT.bark||mat===MAT.fabric||mat===MAT.stone||mat===MAT.metal;","textured=effectiveQuality()!=='low'&&(mat===MAT.bark||mat===MAT.fabric||mat===MAT.stone||mat===MAT.metal);")
-    rep("effectiveQuality()==='low'?110000:effectiveQuality()==='medium'?180000:effectiveQuality()==='high'?280000:420000","effectiveQuality()==='low'?65000:effectiveQuality()==='medium'?140000:effectiveQuality()==='high'?260000:420000")
+    if "Math.sqrt(420000/(W*H))" in s:
+        rep("Math.sqrt(420000/(W*H))","Math.sqrt((effectiveQuality()==='low'?65000:effectiveQuality()==='medium'?140000:effectiveQuality()==='high'?260000:420000)/(W*H))")
+    else:
+        rep("effectiveQuality()==='low'?110000:effectiveQuality()==='medium'?180000:effectiveQuality()==='high'?280000:420000","effectiveQuality()==='low'?65000:effectiveQuality()==='medium'?140000:effectiveQuality()==='high'?260000:420000")
     rep("function homeGeometry(){","function homeGeometry(detail=4){")
     rep("C(c),m,r,4,yaw);","C(c),m,r,detail,yaw);")
     rep("let homeRenderCanvas=null,homeRenderCtx=null,homeDepth=null,homeImage=null;","let homeRenderCanvas=null,homeRenderCtx=null,homeDepth=null,homeImage=null,homeLowMesh=null;")
