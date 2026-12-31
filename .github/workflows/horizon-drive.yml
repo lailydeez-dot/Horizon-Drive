@@ -1,4 +1,4 @@
-name: Horizon Drive mobile and web
+name: Horizon Drive native mobile builds
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,7 @@ on:
     paths:
       - Horizon-Drive-Source.zip
       - .github/workflows/horizon-drive.yml
+      - tools/upgrade_city.py
 permissions:
   contents: read
 jobs:
@@ -15,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -q Horizon-Drive-Source.zip -d source
+      - run: python3 tools/upgrade_city.py source
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -42,30 +44,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -q Horizon-Drive-Source.zip -d source
+      - run: python3 tools/upgrade_city.py source
       - run: bash source/ios/build_ipa.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Horizon-Drive-Unsigned-IPA
           path: source/ios/build/Horizon_Drive_Unsigned.ipa
           if-no-files-found: error
-  pages:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: horizon-drive-pages
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-      - run: unzip -q Horizon-Drive-Source.zip -d source
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: source/web
-      - uses: actions/deploy-pages@v4
-        id: deployment
