@@ -41,7 +41,8 @@ def upgrade(s):
     rep("softwareCityGeometry(pushBox,cam,env);","softwareCityGeometry(pushBox,cam,env);drawLeisureSoftware(cam,pushRegionPoly,pushBox);")
     rep("function getCamera() {\n    if(cityRide?.state==='riding')","function getCamera() {\n    if(amusementRide)return amusementCamera();\n    if(cityRide?.state==='riding')")
     rep("function stepPhysics(dt) {","function stepPhysics(dt) {\n    if(amusementRide){worldTime+=dt;stepAmusementRide(dt);return;}")
-    rep("function cityInteract(){if(gameState!=='playing'||cityRide?.state==='riding')return;","function cityInteract(){if(gameState!=='playing'||cityRide?.state==='riding')return;if(amusementRide){finishAmusementRide(false);return;}if(leisureInteract())return;")
+    rep("function cityInteract(){if(gameState!=='playing'||cityRide?.state==='riding')return;","function cityInteract(){if(gameState!=='playing'||cityRide?.state==='riding')return;if(amusementRide){finishAmusementRide(false);return;}")
+    rep("if(lifeInteract())return;const s=cityNear();","if(lifeInteract())return;if(leisureInteract())return;const s=cityNear();")
     rep("function toggleVehicle(){\n    if(gameState!=='playing')return;","function toggleVehicle(){\n    if(gameState!=='playing')return;if(amusementRide){finishAmusementRide(false);return;}")
     rep("function shopInteract(){","function shopInteract(){\n    if(amusementRide)return;")
     rep("function returnToDriving(){","function returnToDriving(){\n    if(amusementRide)finishAmusementRide(false);")
@@ -73,12 +74,12 @@ def upgrade(s):
       {id:'themepark',name:'Horizon Adventure Kingdom',sign:'ADVENTURE KINGDOM',color:'#f5bf62',desc:'Original castle-themed amusement park · Ferris wheel, roller coaster and carousel',x:120,z:120,dx:120,dz:90,y:0,h:3,w:58,d:58,yaw:Math.PI,leisure:true});
     // Only solid props and machinery get colliders; leave the grounds and gates walkable.
     const solid=(x,z,w,d,h=3)=>colliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,maxY:h});
-    solid(-120,120,6.4,6.4,1);solid(120,144,13,7,16);
+    solid(-120,120,6.4,6.4,1);solid(-140,127,7.6,7.6,.3);solid(120,144,13,7,16);for(const x of [-9.1,9.1])solid(x,6,.75,.75,6);
     solid(103,111,16.8,5.4,19);solid(137,115,19.5,19.5,9);solid(104,137,12,12,7);
     for(const x of [-136,-104])for(const z of [105,135])solid(x,z,1,1,7);
     for(const x of [-131,-109])for(const z of [116,124])solid(x,z,2.5,.65,1);
-    for(let i=0;i<8;i++){const x=-137+i*4.8;people.push({a:[x,96],b:[x,142],rate:.7+i*.035,phase:i*7,style:i%6,town:'city',x,z:96,yaw:0,walk:0});}
-    for(let i=0;i<6;i++){const x=115+i*1.8;people.push({a:[x,94],b:[x,136],rate:.8+i*.04,phase:i*6,style:i%6,town:'city',x,z:94,yaw:0,walk:0});}
+    for(let i=0;i<8;i++){const x=-142+i*6.1;people.push({a:[x,95],b:[x,101],rate:.7+i*.035,phase:i*7,style:i%6,town:'city',x,z:96,yaw:0,walk:0});}
+    for(let i=0;i<6;i++){const x=117+i*.85;people.push({a:[x,94],b:[x,136],rate:.8+i*.04,phase:i*6,style:i%6,town:'city',x,z:94,yaw:0,walk:0});}
   }
   function adventureRide(id){return adventureRides.find(r=>r.id===id);}
   function nearAmusementRide(){return adventureRides.find(r=>Math.hypot(player.x-r.bx,player.z-r.bz)<4.8);}
