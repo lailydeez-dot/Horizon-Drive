@@ -18,6 +18,7 @@ def upgrade(s):
     rep("if(token!==familyCallToken||familyCall?.id!==id)return false;","if(token!==familyCallToken||familyCall?.id!==id||familyCall.state!=='ringing'||!phoneOpen||phonePage!=='familycall:'+id)return false;")
     rep("function familyEndCall(){const id=familyCall?.id;familyCallToken++;familyCall=null;","function familyEndCall(){const id=familyCall?.id;cancelFamilyCall();")
     rep("const sent=String(text||choices[kind]||'Hi!').trim().slice(0,160);if(!sent)return false;","const sent=String(kind==='custom'?(text??''):(choices[kind]??'')).trim().slice(0,160);if(!sent){phoneNotice('Write a message first.');return false;}")
+    rep("if(s!=='phone'&&phoneOpen){phoneOpen=false;","if(s!=='phone'&&phoneOpen){cancelFamilyCall();phoneOpen=false;")
     # Prevent an old family conversation from appearing after a save reset.
     rep("function resetLifePlus(){mealAnim=null;","function resetLifePlus(){cancelFamilyCall();mealAnim=null;")
     # Regional taxi list is separate from municipal services and bus routes.
@@ -46,6 +47,10 @@ def upgrade(s):
     rep("const image=homeRenderCtx.createImageData(w,h),px=image.data,","const image=homeImage||(homeImage=homeRenderCtx.createImageData(w,h)),px=image.data,")
     rep("textured=mat===MAT.bark||mat===MAT.fabric||mat===MAT.stone||mat===MAT.metal;","textured=effectiveQuality()!=='low'&&(mat===MAT.bark||mat===MAT.fabric||mat===MAT.stone||mat===MAT.metal);")
     rep("effectiveQuality()==='low'?110000:effectiveQuality()==='medium'?180000:effectiveQuality()==='high'?280000:420000","effectiveQuality()==='low'?65000:effectiveQuality()==='medium'?140000:effectiveQuality()==='high'?260000:420000")
+    rep("function homeGeometry(){","function homeGeometry(detail=4){")
+    rep("C(c),m,r,4,yaw);","C(c),m,r,detail,yaw);")
+    rep("let homeRenderCanvas=null,homeRenderCtx=null,homeDepth=null,homeImage=null;","let homeRenderCanvas=null,homeRenderCtx=null,homeDepth=null,homeImage=null,homeLowMesh=null;")
+    rep("draw(getShopCPU().inner.home);","draw(effectiveQuality()==='low'?(homeLowMesh||(homeLowMesh=homeGeometry(1))):getShopCPU().inner.home);")
     # Reduce software mesh cache growth on lower settings. The terrain is regenerated on demand.
     rep("if(softwareGeoCache.size>160)softwareGeoCache.delete(softwareGeoCache.keys().next().value)","while(softwareGeoCache.size>(effectiveQuality()==='low'?60:effectiveQuality()==='medium'?100:160))softwareGeoCache.delete(softwareGeoCache.keys().next().value)")
     rep("if(regionMeshCache.size>100){","const cacheLimit=effectiveQuality()==='low'?48:effectiveQuality()==='medium'?75:100;if(regionMeshCache.size>cacheLimit){")
