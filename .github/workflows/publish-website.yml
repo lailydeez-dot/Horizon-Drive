@@ -7,6 +7,8 @@ on:
       - .github/workflows/publish-website.yml
       - tools/upgrade_city.py
       - tools/upgrade_home_family.py
+      - tools/upgrade_stability.py
+      - tools/smoke_offline.mjs
       - tools/smoke_city.py
       - Horizon-Drive-Source.zip
 permissions:
@@ -30,6 +32,10 @@ jobs:
         run: python3 tools/upgrade_city.py source
       - name: Apply Home and Family upgrade
         run: python3 tools/upgrade_home_family.py source
+      - name: Apply Stability update
+        run: python3 tools/upgrade_stability.py source
+      - name: Test offline routing
+        run: node tools/smoke_offline.mjs
       - name: Test game systems in Chromium
         run: python3 tools/smoke_city.py source
       - uses: actions/configure-pages@v5
