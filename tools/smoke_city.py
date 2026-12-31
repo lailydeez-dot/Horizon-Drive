@@ -56,6 +56,32 @@ checks=r"""
     const ped=people.find(p=>p.town==='city');player.x=ped.x-.65;player.z=ped.z;player.yaw=Math.PI/2;resetAttack();attackAction();stepShopCombat(.22);
     assert(ped.reactionT>0||people.some(p=>p.reactionT>0),'Punch contact and NPC reaction');
     assert(humanGeometry(2,1).v.length>10000&&variantCarGeometry(carGeometry(),'suv').v.length>10000,'NPC and car geometry');
+    if(typeof adventureRides!=='undefined'){
+      assert(cityDestination('park')?.leisure&&cityDestination('themepark')?.leisure,'Walkable parks on the city map');
+      assert(cityDestination('themepark').dx===120&&rideDestinations('taxi').some(d=>d.id==='themepark'),'Theme park is a taxi destination');
+      const garden=cityDestination('park');player.x=garden.dx;player.z=garden.dz+4;player.y=walkGround(player.x,player.z)+.7;onFoot=true;cityRide=null;
+      assert(footClear(player.x,player.z,true),'Garden entrance is walkable');energy=40;assert(leisureInteract()&&energy>40,'Garden restores energy');
+      assert(adventureRides.length===3,'Three amusement rides');
+      assert(leisureScene().length===3&&leisureScene().every(o=>o.g.v.length>1000&&o.g.v.every(Number.isFinite)),'Park, rides, and welcome sign meshes');
+      assert(adventureRides.every(r=>footClear(r.bx,r.bz,true)),'All ride boarding points are walkable');
+      save.credits=5000;const total=save.credits,initial=Number(save.parkRides)||0;
+      for(const r of adventureRides){
+        player.x=r.bx;player.z=r.bz;player.y=walkGround(player.x,player.z)+.7;
+        const cash=save.credits;assert(startAmusementRide(r.id)&&amusementRide.spec.id===r.id&&save.credits===cash-r.price,'Board '+r.name+' and charge once');
+        assert(!startAmusementRide(r.id)&&save.credits===cash-r.price,'No duplicate ride payment');
+        const before=amusementCamera();stepPhysics(.5);const after=amusementCamera();
+        assert(Object.values(after).every(Number.isFinite)&&Math.hypot(before.x-after.x,before.y-after.y,before.z-after.z)>.01,'Moving ride passenger camera');
+        stepAmusementRide(r.duration);assert(!amusementRide&&Math.hypot(player.x-r.bx,player.z-r.bz)<.01,'Ride completes and returns to entrance');
+      }
+      assert(save.credits===total-adventureRides.reduce((n,r)=>n+r.price,0)&&save.parkRides===initial+3,'Ride tickets and completion progress');
+      const r=adventureRides[0];player.x=r.bx;player.z=r.bz;assert(startAmusementRide(r.id),'Restart ride');cityInteract();assert(!amusementRide,'Interact exits ride early');
+      const fashion=shops.find(s=>s.id==='city-fashion');assert(fashion&&fashion.type==='clothing','Fashion flagship exists');
+      player.x=fashion.dx;player.z=fashion.dz;assert(enterShop(fashion),'Walk into fashion store');openShopPanel('buy');assert(buyGood('outfitEmerald')&&save.outfit==='outfitEmerald'&&shopOwned('outfitEmerald'),'Purchase and wear outfit');setGameState('playing');leaveShop();
+      openPhone('parks');assert(document.getElementById('metroPhoneBody').textContent.includes('Skyview Wheel'),'Parks app ride directory');closePhone();
+      openPhone('fashion');assert(document.getElementById('metroPhoneBody').textContent.includes('Emerald tailored suit'),'Fashion app wardrobe');closePhone();
+      showNewYearWelcome();assert(document.getElementById('newYearWelcome').textContent.includes('2027 IS COMING'),'New Year spawn welcome');
+      const cached=JSON.parse(localStorage.getItem(SAVE_KEY));assert(cached.parkRides===initial+3&&cached.outfit==='outfitEmerald','Ride and wardrobe saves');
+    }
     if(typeof effectiveQuality==='function'){
       player.x=8.7;player.z=24;player.y=walkGround(player.x,player.z)+.7;save.credits=8000;onFoot=true;cityRide=null;
       openPhone('taxi');const far=cityDestination('town:whiteridge');
