@@ -34,10 +34,40 @@ checks=r"""
       closePhone();assert(!familyCall&&gameState==='playing','Closing phone resumes game');
       const persisted=JSON.parse(localStorage.getItem(SAVE_KEY));assert(persisted.family.mum.calls===1&&persisted.family.sis.messages.length===2,'Family history persists to save');
     }
+    if(typeof effectiveQuality==='function'){
+      const before=familyRecord('mum').messages.length;assert(!familyReply('mum','custom','')&&!familyReply('mum','custom','   ')&&familyRecord('mum').messages.length===before,'Reject empty and whitespace texts');
+      openPhone('family');const calls=familyRecord('mum').calls;
+      familyStartCall('mum');const oldToken=familyCallToken;document.getElementById('metroHome').click();
+      assert(!familyCall&&!familyConnect('mum',oldToken)&&familyRecord('mum').calls===calls,'Home cancels a pending call');
+      familyStartCall('mum');const closedToken=familyCallToken;closePhone();assert(!familyCall&&!familyConnect('mum',closedToken),'Closing phone cancels pending call');
+      openPhone('family');familyStartCall('mum');const activeToken=familyCallToken;assert(familyConnect('mum',activeToken)&&!familyConnect('mum',activeToken),'No duplicate call connections');closePhone();
+      const oldQuality=save.quality,oldAuto=save.autoGraphics;
+      save.quality='high';save.autoGraphics=true;resetAdaptiveGraphics();
+      for(let i=0;i<12;i++)recordGraphicsCost(200,10000+i*200);
+      assert(effectiveQuality()==='medium'&&save.quality==='high','Adaptive graphics lower effective quality without changing preference');
+      save.autoGraphics=false;assert(effectiveQuality()==='high','Manual graphics setting is respected');
+      resetAdaptiveGraphics();save.quality=oldQuality;save.autoGraphics=oldAuto;resize();
+      assert(homeGeometry(1).v.length<homeGeometry(4).v.length,'Simplified apartment mesh saves triangles');
+      const regional=rideDestinations('taxi').filter(d=>d.regional);
+      assert(regional.length>=24&&outerTowns.every(t=>regional.some(d=>d.id==='town:'+t[0]))&&!rideDestinations('bus').some(d=>d.regional),'Regional taxi destinations and local-only bus');
+      assert(regional.every(d=>Number.isFinite(roadPath({x:0,z:24},{x:d.dx,z:d.dz}).length)),'Every regional taxi destination has a road route');
+    }
     lifeState().hunger=5;player.x=3.25;player.z=.5;homeInteract();assert(mealAnim,'Home kitchen meal');stepMeal(5);assert(lifeState().hunger>=79,'Home meal restores needs');leaveShop();
     const ped=people.find(p=>p.town==='city');player.x=ped.x-.65;player.z=ped.z;player.yaw=Math.PI/2;resetAttack();attackAction();stepShopCombat(.22);
     assert(ped.reactionT>0||people.some(p=>p.reactionT>0),'Punch contact and NPC reaction');
     assert(humanGeometry(2,1).v.length>10000&&variantCarGeometry(carGeometry(),'suv').v.length>10000,'NPC and car geometry');
+    if(typeof effectiveQuality==='function'){
+      player.x=8.7;player.z=24;player.y=walkGround(player.x,player.z)+.7;save.credits=8000;onFoot=true;cityRide=null;
+      openPhone('taxi');const far=cityDestination('town:whiteridge');
+      assert(Array.from(document.querySelectorAll('#metroPhoneBody option')).some(o=>o.value===far.id),'Regional destination visible in taxi app');
+      closePhone();requestCityRide(far.id,'bus');assert(!cityRide,'Regional bus request blocked');
+      requestCityRide(far.id,'taxi');assert(cityRide&&cityRide.dest.id===far.id,'Regional taxi dispatched');
+      let loops=0;while(cityRide.state==='approach'&&loops++<300)stepCityLife(.5);
+      assert(cityRide.state==='waiting','Taxi reaches pickup');player.x=cityRide.x;player.z=cityRide.z;
+      const paid=cityRide.fare,credits=save.credits;assert(boardCityRide()&&cityRide.state==='riding'&&save.credits===credits-paid,'Regional taxi boards and charges once');
+      const ride=cityRide;loops=0;while(loops++<30000&&!drivePath(ride,1,32)){}
+      assert(loops<30000&&Math.hypot(ride.x-far.dx,ride.z-far.dz)<30,'Taxi drives to regional town');leaveCityRide();assert(!cityRide&&Math.hypot(player.x-far.dx,player.z-far.dz)<30,'Regional taxi arrival');
+    }
     const result=document.createElement('pre');result.id='horizonSmoke';result.textContent='HORIZON_SMOKE_PASS';document.body.append(result);
   }catch(e){const result=document.createElement('pre');result.id='horizonSmoke';result.textContent='HORIZON_SMOKE_FAIL '+e.message;document.body.append(result);}
 """
