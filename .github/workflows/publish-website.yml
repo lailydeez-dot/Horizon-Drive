@@ -9,8 +9,10 @@ on:
       - tools/upgrade_home_family.py
       - tools/upgrade_stability.py
       - tools/upgrade_adventure.py
+      - tools/upgrade_unlimited.py
       - tools/smoke_offline.mjs
       - tools/smoke_city.py
+      - tools/smoke_unlimited.py
       - Horizon-Drive-Source.zip
 permissions:
   contents: read
@@ -37,10 +39,14 @@ jobs:
         run: python3 tools/upgrade_stability.py source
       - name: Apply Adventure Kingdom and 2027 update
         run: python3 tools/upgrade_adventure.py source
+      - name: Apply Life Unlimited expansion
+        run: python3 tools/upgrade_unlimited.py source
       - name: Test offline routing
         run: node tools/smoke_offline.mjs
       - name: Test game systems in Chromium
         run: python3 tools/smoke_city.py source
+      - name: Test 12 features and 15 abilities
+        run: python3 tools/smoke_unlimited.py source
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
