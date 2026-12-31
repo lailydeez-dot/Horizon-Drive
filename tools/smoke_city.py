@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Run deterministic game-system checks in a temporary Canvas-only game page."""
+import pathlib, shutil, subprocess, tempfile, sys
+root=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "source")
+chrome=next((shutil.which(c) for c in ("google-chrome","google-chrome-stable","chromium","chromium-browser") if shutil.which(c)),None)
+if not chrome: raise RuntimeError("Chromium is required for the gameplay smoke test")
+checks=r"""
+  const assert=(v,name)=>{if(!v)throw new Error(name);};
+  try{
+    assert(WORLD_HALF===15360&&outerTowns.length===24,'Expanded world bounds and settlements');
+    assert(outerTowns.every(t=>mainRoutes.some(r=>r.a===t[0]||r.b===t[0])),'New towns connected');
+    assert(Number.isFinite(regionalRoadPath({x:NODE.whiteridge.x,z:NODE.whiteridge.z},{x:0,z:24}).length),'Long-distance road path');
+    assert(['restaurant','bistro','sushi','diner','dealership','apartments'].every(id=>cityDestination(id)),'City facilities created');
+    assert(ownedCar('luxury')&&getProfile().id==='luxury','New starter car');
+    setGameState('playing');onFoot=true;
+    const dealer=cityDestination('dealership');player.x=dealer.dx;player.z=dealer.dz;save.credits=8000;dealerPurchase('sport');
+    assert(save.credits===5200&&ownedCar('sport')&&save.profileId==='sport'&&parkedCar,'Dealership purchase and vehicle collection');
+    const r=cityDestination('bistro');player.x=r.dx;player.z=r.dz;assert(enterDining(r),'Restaurant entry');
+    lifeState().hunger=10;lifeState().thirst=10;const cash=save.credits;const menu=diningMenu('bistro')[0];assert(startMeal(menu,true),'Meal order');
+    stepMeal(2.5);assert(mealAnim&&lifeState().hunger>10&&lifeState().hunger<95,'Gradual eating');
+    stepMeal(2.5);assert(!mealAnim&&save.credits===cash-menu[1]&&lifeState().hunger>=94,'Meal complete and fare charged');
+    leaveShop();const home=cityDestination('apartments');player.x=home.dx;player.z=home.dz;lifeState().home=true;
+    assert(enterHome()&&insideShop.type==='home','Apartment entry');assert(homeGeometry().v.length>10000,'Detailed furnishings');
+    lifeState().hunger=5;player.x=3.25;player.z=.5;homeInteract();assert(mealAnim,'Home kitchen meal');stepMeal(5);assert(lifeState().hunger>=79,'Home meal restores needs');leaveShop();
+    const ped=people.find(p=>p.town==='city');player.x=ped.x-.65;player.z=ped.z;player.yaw=Math.PI/2;resetAttack();attackAction();stepShopCombat(.22);
+    assert(ped.reactionT>0||people.some(p=>p.reactionT>0),'Punch contact and NPC reaction');
+    assert(humanGeometry(2,1).v.length>10000&&variantCarGeometry(carGeometry(),'suv').v.length>10000,'NPC and car geometry');
+    const result=document.createElement('pre');result.id='horizonSmoke';result.textContent='HORIZON_SMOKE_PASS';document.body.append(result);
+  }catch(e){const result=document.createElement('pre');result.id='horizonSmoke';result.textContent='HORIZON_SMOKE_FAIL '+e.message;document.body.append(result);}
+"""
+for rel in ("web/index.html","web/pc.html"):
+    s=(root/rel).read_text()
+    s=s.replace("setRendererMode(save.rendererPref || 'auto');","save.quality='low';setRendererMode('canvas2d');",1)
+    i=s.rfind("  requestAnimationFrame(frame);")
+    if i<0:raise RuntimeError("Missing frame marker "+rel)
+    s=s[:i]+checks+s[i:].replace("  requestAnimationFrame(frame);","",1)
+    with tempfile.TemporaryDirectory() as d:
+        f=pathlib.Path(d)/"test.html";f.write_text(s,encoding="utf-8")
+        cmd=[chrome,"--headless","--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--no-first-run","--user-data-dir="+d+"/profile","--allow-file-access-from-files","--virtual-time-budget=3000","--dump-dom",f.as_uri()]
+        p=subprocess.run(cmd,capture_output=True,text=True,timeout=120)
+        import re
+        result=re.search(r'<pre id="horizonSmoke">(.*?)</pre>',p.stdout,re.S)
+        print(rel, result.group(1) if result else p.stderr[-1500:])
+        if not result or result.group(1)!="HORIZON_SMOKE_PASS":raise RuntimeError("Game smoke test failed: "+rel)
