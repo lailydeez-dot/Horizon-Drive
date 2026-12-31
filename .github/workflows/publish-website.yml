@@ -8,6 +8,7 @@ on:
       - tools/upgrade_city.py
       - tools/upgrade_home_family.py
       - tools/upgrade_stability.py
+      - tools/upgrade_adventure.py
       - tools/smoke_offline.mjs
       - tools/smoke_city.py
       - Horizon-Drive-Source.zip
@@ -34,6 +35,8 @@ jobs:
         run: python3 tools/upgrade_home_family.py source
       - name: Apply Stability update
         run: python3 tools/upgrade_stability.py source
+      - name: Apply Adventure Kingdom and 2027 update
+        run: python3 tools/upgrade_adventure.py source
       - name: Test offline routing
         run: node tools/smoke_offline.mjs
       - name: Test game systems in Chromium
