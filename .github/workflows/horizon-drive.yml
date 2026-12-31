@@ -11,6 +11,8 @@ on:
       - tools/upgrade_stability.py
       - tools/upgrade_adventure.py
       - tools/upgrade_unlimited.py
+      - tools/upgrade_city_life.py
+      - tools/city_life_v7.js
       - tools/sign_android.py
       - tools/upgrade_android.py
 permissions:
@@ -27,6 +29,7 @@ jobs:
       - run: python3 tools/upgrade_stability.py source
       - run: python3 tools/upgrade_adventure.py source
       - run: python3 tools/upgrade_unlimited.py source
+      - run: python3 tools/upgrade_city_life.py source
       - name: Update Android target SDK and fullscreen behavior
         run: python3 tools/upgrade_android.py source
       - uses: actions/setup-java@v4
@@ -60,6 +63,7 @@ jobs:
           cmp /tmp/horizon-packaged-game.html source/android/app/src/main/assets/game.html
           grep -q HORIZON_ADVENTURE_V5 /tmp/horizon-packaged-game.html
           grep -q HORIZON_LIFE_UNLIMITED_V6 /tmp/horizon-packaged-game.html
+          grep -q HORIZON_CITY_LIFE_V7 /tmp/horizon-packaged-game.html
           grep -q HORIZON_STABILITY_V4 /tmp/horizon-packaged-game.html
           echo "APK_CONTENT_AND_TARGET_SDK_PASS"
       - uses: actions/upload-artifact@v4
@@ -77,6 +81,7 @@ jobs:
       - run: python3 tools/upgrade_stability.py source
       - run: python3 tools/upgrade_adventure.py source
       - run: python3 tools/upgrade_unlimited.py source
+      - run: python3 tools/upgrade_city_life.py source
       - run: bash source/ios/build_ipa.sh
       - uses: actions/upload-artifact@v4
         with:
